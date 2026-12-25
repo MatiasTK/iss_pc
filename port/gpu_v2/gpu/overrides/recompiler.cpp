@@ -217,6 +217,9 @@ IR::Program TranslateProgram(const std::span<const u32>& code, Pools& pools, Inf
     clock.Mark("dce_wave_intrin");
     Shader::Optimization::ConstantPropagationPass(program.post_order_blocks);
     Shader::Optimization::DeadCodeEliminationPass(program);
+    if (info.sw_stage == SwStage::Fragment && profile.needs_integer_interpolation_fix) {
+        Shader::Optimization::InterpolatedIntegerPass(program);
+    }
     Shader::Optimization::CollectShaderInfoPass(program, profile);
     clock.Mark("cp2_dce_collect");
     Shader::IR::DumpProgram(program, info);

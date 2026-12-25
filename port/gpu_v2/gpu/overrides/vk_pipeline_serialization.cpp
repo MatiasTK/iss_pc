@@ -37,14 +37,20 @@ static constexpr u32 LegacyShaderMetaVersion = 6u; // packed library made before
 static constexpr u32 PipelineKeyVersion = 3u;
 static thread_local bool loading_legacy_srt{};
 
-/// Compute shaders compiled with a different recompiler variant (see SetComputeShaderVariant)
-/// are stored with another binary version, so changing the variant recompiles them once.
+/// Compute/fragment shaders compiled with a different recompiler variant (see
+/// SetComputeShaderVariant / SetFragmentShaderVariant) are stored with another binary version,
+/// so changing the variant recompiles them once.
 static u32 compute_shader_variant{};
+static u32 fragment_shader_variant{};
 
 static u32 BinaryVersionFor(const Shader::Info& info) {
-    return info.hw_stage == Shader::HwStage::Compute
-               ? ShaderBinaryVersion + compute_shader_variant * 100u
-               : ShaderBinaryVersion;
+    if (info.hw_stage == Shader::HwStage::Compute) {
+        return ShaderBinaryVersion + compute_shader_variant * 100u;
+    }
+    if (info.sw_stage == Shader::SwStage::Fragment) {
+        return ShaderBinaryVersion + fragment_shader_variant * 100u;
+    }
+    return ShaderBinaryVersion;
 }
 } // namespace Serialization
 
@@ -83,6 +89,10 @@ std::vector<u64> recipe_verified;
 
 void SetComputeShaderVariant(u32 variant) {
     Serialization::compute_shader_variant = variant;
+}
+
+void SetFragmentShaderVariant(u32 variant) {
+    Serialization::fragment_shader_variant = variant;
 }
 
 void RegisterPipelineData(const ComputePipelineKey& key,

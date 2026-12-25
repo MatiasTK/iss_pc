@@ -1283,6 +1283,17 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
         .supports_shader_subgroup_clock = instance_.IsShaderSubgroupClockSupported(),
         .needs_manual_interpolation = instance.IsFragmentShaderBarycentricSupported() &&
                                       instance.GetDriverID() == vk::DriverId::eNvidiaProprietary,
+        // tlg: older NVIDIA (Pascal) has no barycentrics; ISS_INTERP_INT_FIX / TLG_INTERP_INT_FIX=0/1 overrides.
+        .needs_integer_interpolation_fix = [&] {
+            if (const char* env = std::getenv("ISS_INTERP_INT_FIX")) {
+                return env[0] == '1';
+            }
+            if (const char* env = std::getenv("TLG_INTERP_INT_FIX")) {
+                return env[0] == '1';
+            }
+            return !instance.IsFragmentShaderBarycentricSupported() &&
+                   instance.GetDriverID() == vk::DriverId::eNvidiaProprietary;
+        }(),
         .needs_lds_barriers = instance.GetDriverID() == vk::DriverId::eNvidiaProprietary ||
                               instance.GetDriverID() == vk::DriverId::eMesaKosmickrisp,
         .lds_barriers_multi_wave =
@@ -1308,6 +1319,7 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
     }
     SetComputeShaderVariant((lds_multi_wave ? 1u : 0u) | (profile.wave_memory_barriers ? 2u : 0u) |
                             (Shader::dynamic_buffer_stride ? 4u : 0u));
+    SetFragmentShaderVariant(profile.needs_integer_interpolation_fix ? 1u : 0u);
     LOG_INFO(Render_Vulkan,
              "Compute shader LDS barriers for multi wave workgroups: {}, buffer memory barriers "
              "within split GCN waves: {}",

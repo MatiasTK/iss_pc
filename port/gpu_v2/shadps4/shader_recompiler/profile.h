@@ -47,6 +47,7 @@ struct Profile {
     bool has_broken_spirv_clamp{};
     bool lower_left_origin_mode{};
     bool needs_manual_interpolation{};
+    bool needs_integer_interpolation_fix{};
     bool needs_lds_barriers{};
     /// Also synchronize LDS accesses of compute workgroups larger than a GCN wave (see
     /// SharedMemoryBarrierPass), for code relying on the 64 invocations of a wave in lockstep.
